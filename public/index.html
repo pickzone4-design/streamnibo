@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StreamNíbo</title>
+<style>
+:root{color-scheme:light;--bg:#eef2fb;--card:#fff;--ink:#14213d;--line:#c5cfe6;--go:#2443c4;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a33;--card:#1a2747;--ink:#eef2fb;--line:#3a4a75;--go:#ffc857;--on:#14213d}}
+body{margin:0 auto;max-width:640px;padding:20px;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1{font-size:2rem;margin:.2em 0}
+input,select,button{font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);box-sizing:border-box;width:100%;margin:4px 0}
+button{cursor:pointer}.go{background:var(--go);color:var(--on);border:0}
+article{background:var(--card);border-left:6px solid var(--go);padding:12px 14px;margin:12px 0}
+a{color:var(--go)}img{float:right;width:70px;margin-left:10px}small{display:block;margin-top:24px}
+#menu{float:right;position:relative;z-index:1}#menu summary{cursor:pointer}#menu div{position:absolute;right:0;width:230px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
+button .thumb{float:left;width:54px;margin:0 12px 0 0}#out button{display:flow-root;text-align:left;min-height:96px}#menu div{width:260px}
+nav{display:flex;justify-content:flex-end;align-items:center;gap:14px;position:relative}nav summary{cursor:pointer}nav #menu{float:none;position:static}nav details div,nav #menu div{position:absolute;right:0;top:100%;width:260px;max-width:100%;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;z-index:2}#avatar{float:none;width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin:0 6px 0 0}
+.row{display:flex;gap:6px;align-items:center}.row input{flex:1;min-width:0}.row button{width:auto;flex:none;font-size:.85rem;padding:8px 10px}
+.result{display:flex;gap:8px;align-items:center}.result button{flex:1;min-width:0}.apps{display:flex;flex-wrap:wrap;gap:6px;width:130px;font-size:.75rem}.apps img{float:none;width:30px;height:30px;margin:0;border-radius:6px}
+#sug button{display:flow-root;text-align:left}
+:root[data-theme="light"]{color-scheme:light;--bg:#fff;--card:#f4f6fb;--ink:#14213d;--line:#c5cfe6;--go:#2443c4;--on:#fff}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#000;--card:#15151a;--ink:#f2f2f5;--line:#3b3b46;--go:#ffc857;--on:#14213d}
+nav{flex-wrap:wrap}nav .row{flex:1;min-width:200px}
+#dir{margin-top:20px}#dir summary{cursor:pointer}
+#vpn{margin-top:20px}#vpn summary{cursor:pointer;display:inline-block;width:auto;font-size:.8rem;padding:4px 10px;border-radius:6px}
+</style></head><body>
+<nav><span class="row"><input id="mood" placeholder="e.g. cooking anime" title="Type how you feel, then press Enter" aria-label="Mood"><button id="moodgo">Search</button></span><details class="drop"><summary><img id="avatar" alt="" hidden><span id="who">Profile</span></summary><div><input id="user" placeholder="Profile name" aria-label="Profile name"><button id="account" title="Keeps your own history and watchlist on this device">Create or switch profile</button><label>Profile picture <input type="file" id="pic" accept="image/*"></label></div></details><details id="menu"><summary title="My taste, watchlist and background">⚙ Settings</summary><div><label>Background <select id="theme"><option value="">System</option><option value="light">White</option><option value="dark">Black</option></select></label><button id="taste" title="Suggestions based on what you have searched">My taste</button><button id="saved" title="Opens titles you saved so you can check them again">My watchlist</button></div></details></nav>
+<h1>StreamNíbo</h1>
+<p>Find where to watch and what to watch.</p>
+<label>Your country <select id="cc"><option value="NG">Nigeria</option></select></label>
+<input id="q" placeholder="Type a title" aria-label="Title">
+<div id="sug"></div>
+<button class="go" id="find">Find where to watch</button>
+<button id="like">Show movies and shows like this</button>
+<p>Only have a screenshot? <a href="https://lens.google.com/" target="_blank" rel="noopener">Identify it with Google Lens</a>, then type the title here.</p>
+<button id="africa">Nollywood and African movies</button>
+<details><summary>Data saver guide (Netflix estimates, per hour)</summary>Low: about 0.3 GB. Medium: about 0.7 GB. High (HD): up to 3 GB. Change this in your app’s playback settings. Other services differ.</details>
+<div id="out" aria-live="polite"></div>
+<details id="vpn"><summary class="go">VPN options and prices</summary><p>A VPN protects your connection. Using one to change streaming catalogues can break Netflix and Prime Video terms, and may not work.</p><ul><li><a href="https://nordvpn.com" target="_blank" rel="noopener">NordVPN</a>: from about $3.39/month</li><li><a href="https://surfshark.com" target="_blank" rel="noopener">Surfshark</a>: from about $1.99/month</li><li><a href="https://protonvpn.com" target="_blank" rel="noopener">Proton VPN</a>: about $3/month; limited free plan</li></ul><p>Advertised long-plan or promo prices, noted December 2026. You may pay the whole term upfront. Check the current price before buying.</p></details>
+<details id="dir"><summary>Streaming apps and sites</summary><p>Availability, price and catalogue depend on your country.</p><h3>Major paid services</h3><ul><li><a href="https://netflix.com" target="_blank" rel="noopener">Netflix</a></li><li><a href="https://primevideo.com" target="_blank" rel="noopener">Prime Video</a></li><li><a href="https://tv.apple.com" target="_blank" rel="noopener">Apple TV</a></li><li><a href="https://disneyplus.com" target="_blank" rel="noopener">Disney+</a></li><li><a href="https://hbomax.com" target="_blank" rel="noopener">HBO Max</a></li><li><a href="https://hulu.com" target="_blank" rel="noopener">Hulu</a></li><li><a href="https://peacocktv.com" target="_blank" rel="noopener">Peacock</a></li><li><a href="https://paramountplus.com" target="_blank" rel="noopener">Paramount+</a></li></ul><h3>African and Nigerian options</h3><ul><li><a href="https://irokotv.com" target="_blank" rel="noopener">iROKOtv</a></li><li><a href="https://startimestv.com" target="_blank" rel="noopener">StarTimes ON</a></li><li><a href="https://dstv.com" target="_blank" rel="noopener">DStv Stream</a></li></ul><h3>Free and specialty</h3><ul><li><a href="https://youtube.com" target="_blank" rel="noopener">YouTube</a></li><li><a href="https://tubitv.com" target="_blank" rel="noopener">Tubi</a></li><li><a href="https://pluto.tv" target="_blank" rel="noopener">Pluto TV</a></li><li><a href="https://therokuchannel.roku.com" target="_blank" rel="noopener">The Roku Channel</a></li><li><a href="https://watch.plex.tv" target="_blank" rel="noopener">Plex</a></li><li><a href="https://play.xumo.com" target="_blank" rel="noopener">Xumo Play</a></li><li><a href="https://crunchyroll.com" target="_blank" rel="noopener">Crunchyroll (anime)</a></li><li><a href="https://dazn.com" target="_blank" rel="noopener">DAZN (sport)</a></li><li><a href="https://curiositystream.com" target="_blank" rel="noopener">Curiosity Stream (documentaries)</a></li></ul></details>
+<small>This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data from JustWatch.</small>
+<script>
+// Add current monthly prices yourself, e.g. {"Netflix":"₦0,000 (checked 1 Jan)"}
+const PRICES={};
+// ADD YOUR OWN LEGAL WATCH LINKS HERE, one line each. Leave countries [] for everywhere, or use codes like ["NG","GB"].
+const MY_LINKS=[
+  // {title:"Exact title as the app shows it", name:"Site name", url:"https://...", countries:["NG"]},
+];
+const myLinks=x=>MY_LINKS.filter(l=>l.title.toLowerCase()===String(x.title||x.name).toLowerCase()&&(!l.countries?.length||l.countries.includes($("cc").value)))
+  .map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join(" ");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const names=new Intl.DisplayNames(["en"],{type:"region"});
+async function api(path,extra=""){
+  const r=await fetch(`/api/tmdb?path=${encodeURIComponent(path)}${extra}`);
+  if(!r.ok) throw Error("The movie service didn’t respond. Try again.");
+  return r.json();
+}
+const title=x=>esc(x.title||x.name)+" ("+esc((x.release_date||x.first_air_date||"").slice(0,4)||"year unknown")+")";
+const poster=x=>x.poster_path?`<img alt="" src="https://image.tmdb.org/t/p/w154${x.poster_path}">`:"";
+function pager(path,extra,fix){
+  let page=1,total=1;
+  return async()=>{
+    if(page>total) return [];
+    const d=await api(path,extra+"&page="+page++);
+    total=Math.min(d.total_pages||1,500);
+    return d.results.map(fix).filter(x=>x.media_type!=="person");
+  };
+}
+const SITES=[[/^Netflix/,"https://www.netflix.com/search?q="],[/^Amazon Prime Video/,"https://www.primevideo.com/search?phrase="],[/^Crunchyroll/,"https://www.crunchyroll.com/search?q="]];
+async function badges(x,box){
+  try{
+    const here=((await api(`/${x.media_type}/${x.id}/watch/providers`)).results||{})[$("cc").value]||{};
+    const apps=[...(here.flatrate||[]),...(here.free||[]),...(here.ads||[])];
+    const seen=new Set();
+    box.innerHTML=myLinks(x)+apps.map(p=>{
+      if(seen.has(p.provider_name)) return "";
+      seen.add(p.provider_name);
+      const site=SITES.find(v=>v[0].test(p.provider_name));
+      const url=site?site[1]+encodeURIComponent(x.title||x.name):here.link;
+      const n=esc(p.provider_name);
+      return `<a href="${esc(url||"#")}" target="_blank" rel="noopener" title="${n}" aria-label="${n}"><img src="https://image.tmdb.org/t/p/w45${p.logo_path}" alt="${n}"></a>`;
+    }).join("")||(()=>{
+            const paid=new Map([...(here.rent||[]),...(here.buy||[])].map(p=>[p.provider_name,p]));
+      const logos=[...paid.values()].map(p=>{const n=esc(p.provider_name);return `<a href="${esc(here.link||"#")}" target="_blank" rel="noopener" title="Rent or buy: ${n}"><img src="https://image.tmdb.org/t/p/w45${p.logo_path}" alt="Rent or buy: ${n}"></a>`}).join("");
+      return "<span>No streaming app listed</span>"+(logos?"<span>Rent or buy:</span>"+logos:"");
+    })();
+  }catch(e){box.textContent="Couldn’t load apps"}
+}
+function list(items,action,next){
+  $("out").innerHTML=items.length?"<p>Pick the right one:</p>":"<p>Nothing found. Check the spelling.</p>";
+  const queue=[...items], more=document.createElement("button");
+  more.className="go"; more.textContent="Show more";
+  const add=()=>queue.splice(0,8).forEach(x=>{
+    const b=document.createElement("button");
+    b.innerHTML=poster(x).replace("<img","<img class=\"thumb\"")+title(x)+(x.media_type==="tv"?", series":", movie");
+    let panel=null;
+    b.onclick=async()=>{
+      if(action!==where) return run(()=>action(x));
+      if(panel){panel.remove();panel=null;return}
+      const p=panel=document.createElement("div");
+      p.textContent="Loading…"; row.after(p);
+      try{await where(x,p)}catch(e){p.textContent=e.message}
+    };
+    const row=document.createElement("div"), box=document.createElement("span");
+    row.className="result"; box.className="apps";
+    row.append(b); row.append(box);
+    $("out").insertBefore(row,more.parentNode?more:null);
+    badges(x,box);
+  });
+  add();
+  if(!queue.length&&!next) return;
+  $("out").append(more);
+  more.onclick=async()=>{
+    more.disabled=true; more.textContent="Loading…";
+    try{
+      if(queue.length<8&&next){const n=await next(); if(n.length) queue.push(...n); else next=null}
+      add();
+      more.textContent="Show more";
+      if(!queue.length&&!next) more.remove();
+    }catch(e){more.textContent="Couldn’t load. Tap to try again."}
+    more.disabled=false;
+  };
+}
+async function where(x,target=$("out")){
+  remember(x);
+  const all=(await api(`/${x.media_type}/${x.id}/watch/providers`)).results||{};
+  const cc=$("cc").value, here=all[cc]||{};
+  const main=p=>/^(Netflix|Amazon Prime Video)/.test(p.provider_name);
+  const uniq=a=>[...new Set(a.map(p=>p.provider_name))].map(esc).join(", ");
+  const subs=(here.flatrate||[]).filter(main);
+  let h=`<article>${poster(x)}<h2>${title(x)}</h2><p>`+(subs.length?`Available in your country on ${uniq(subs)}.`:"Not listed on Netflix or Prime Video in your country.")+"</p>";
+  const places=new Map();
+  for(const [k,v] of Object.entries(all)) for(const p of [...(v.flatrate||[]),...(v.free||[]),...(v.ads||[])]){
+    if(!places.has(p.provider_name)) places.set(p.provider_name,new Set());
+    places.get(p.provider_name).add(names.of(k));
+  }
+  if(places.size) h+="<h3>Where it’s streaming, by country</h3>"+[...places].sort((a,b)=>b[1].size-a[1].size).map(([n,c])=>`<p><b>${esc(n)} (${c.size}):</b> ${[...c].sort().map(esc).join(", ")}</p>`).join("");
+  const free=[...(here.free||[]),...(here.ads||[])];
+  const other=(here.flatrate||[]).filter(p=>!main(p));
+  const paid=[...(here.rent||[]),...(here.buy||[])];
+  for(const [label,a] of [["Free and legal here",free],["Other subscriptions",other],["Rent or buy",paid]]) if(a.length) h+=`<p><b>${label}:</b> ${uniq(a)}</p>`;
+  const own=myLinks(x); if(own) h+=`<p><b>Also watch on:</b> ${own}</p>`;
+  if(here.link) h+=`<a href="${esc(here.link)}" target="_blank" rel="noopener">See watch options</a>`;
+  if(cc==="NG"&&subs.length) h+="<p><b>Monthly price:</b> "+subs.map(p=>esc(p.provider_name+": "+(PRICES[p.provider_name]||"not added yet"))).join(", ")+"</p>";
+  const msg=`${x.title||x.name}: ${subs.length?"on "+subs.map(p=>p.provider_name).join(", "):"not on Netflix or Prime"} in ${names.of(cc)}. ${here.link||""}`;
+  target.innerHTML=h+`<p><a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a></p><button id="save">Save to watchlist</button></article>`;
+  if(![...(here.flatrate||[]),...free].length) (async()=>{
+    const r=(await api(`/${x.media_type}/${x.id}/recommendations`)).results.map(y=>({...y,media_type:y.media_type||x.media_type}));
+    const ok=await Promise.all(r.map(async y=>{
+      const h=((await api(`/${y.media_type}/${y.id}/watch/providers`)).results||{})[cc]||{};
+      return [h.flatrate,h.free,h.ads].some(a=>a&&a.length);
+    }));
+    const can=r.filter((y,i)=>ok[i]);
+    if(!can.length) return;
+    const alt=document.createElement("button");
+    alt.className="go"; alt.textContent="Show similar titles I can stream here";
+    alt.onclick=()=>run(()=>{list(can,where);$("out").firstChild.textContent="Similar titles you can stream here:"});
+    target.append(alt);
+  })().catch(()=>{});
+  const save=target.querySelector("#save");
+  save.onclick=()=>{
+    const w=saved().filter(y=>y.id!==x.id||y.media_type!==x.media_type);
+    try{localStorage.setItem(mine("watch"),JSON.stringify([...w,x]));save.textContent="Saved"}catch(e){save.textContent="This browser can’t save it"}
+  };
+}
+async function similar(x){
+  const next=pager(`/${x.media_type}/${x.id}/recommendations`,"",y=>({...y,media_type:y.media_type||x.media_type}));
+  const r=await next();
+  list(r,where,next);
+  if(r.length) $("out").firstChild.textContent="You might also like these. Tap one to see where to watch:";
+}
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let user=read("user","Guest");
+const mine=k=>k+":"+user;
+const saved=()=>read(mine("watch"),[]);
+function remember(x){
+  if(!x) return;
+  const h=read(mine("hist"),[]).filter(y=>y.id!==x.id||y.media_type!==x.media_type);
+  write(mine("hist"),[x,...h].slice(0,500));
+}
+const showUser=()=>{
+  $("who").textContent=user;
+  const p=read(mine("pic"),null);
+  $("avatar").hidden=!p; if(p) $("avatar").src=p;
+};
+$("pic").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const img=new Image();
+  img.onload=()=>{
+    const c=document.createElement("canvas"), m=Math.min(img.width,img.height);
+    c.width=c.height=128;
+    c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,128,128);
+    URL.revokeObjectURL(img.src);
+    if(write(mine("pic"),c.toDataURL("image/jpeg",.8))) showUser();
+    else $("out").textContent="This browser couldn’t save the picture.";
+  };
+  img.onerror=()=>$("out").textContent="That file isn’t a picture the browser can open.";
+  img.src=URL.createObjectURL(f);
+  e.target.value="";
+};
+showUser();
+document.querySelectorAll("nav details").forEach(d=>d.ontoggle=()=>{if(d.open)document.querySelectorAll("nav details").forEach(o=>{if(o!==d)o.open=false})});
+$("account").onclick=()=>{
+  const n=$("user").value.trim(); if(!n) return $("user").focus();
+  user=n; write("user",n); showUser(); $("out").textContent="Now using profile: "+n;
+};
+$("taste").onclick=()=>run(async()=>{
+  const h=read(mine("hist"),[]);
+  if(!h.length){$("out").textContent="Open a few titles you like first, then come back.";return}
+  const seeds=h.slice(0,8), seen=new Set(h.map(x=>x.media_type+x.id)), picks=new Map();
+  const sets=await Promise.all(seeds.map(async x=>{
+    try{return (await api(`/${x.media_type}/${x.id}/recommendations`)).results.map(y=>({...y,media_type:y.media_type||x.media_type}))}
+    catch(e){return []}
+  }));
+  sets.forEach((set,i)=>set.forEach((y,j)=>{
+    const k=y.media_type+y.id; if(seen.has(k)) return;
+    const p=picks.get(k)||{y,score:0};
+    const sameKind=y.original_language===seeds[i].original_language&&(y.genre_ids||[]).some(g=>(seeds[i].genre_ids||[]).includes(g));
+    p.score+=(seeds.length-i)*(1-j/40)*(sameKind?2:1);
+    picks.set(k,p);
+  }));
+  const best=[...picks.values()].sort((a,b)=>b.score-a.score).map(p=>p.y);
+  list(best,where);
+  $("out").firstChild.textContent=best.length?"Because you looked at "+seeds.slice(0,3).map(x=>x.title||x.name).join(", ")+":":"No suggestions yet. Open a few more titles.";
+});
+async function findByIdea(t,type,anime){
+  const tv=type==="tv";
+  const genres=[[/funny|comedy|laugh|happy/,35],[/sad|cry|emotional|drama/,18],[/action|fight|battle/,tv?10759:28],[/scary|horror/,tv?9648:27],[/love|romance|romantic/,tv?18:10749],[/family|kids/,10751],[/cartoon|animation/,16],[/crime|police/,80],[/mystery|detective/,9648],[/sci.?fi|space/,tv?10765:878],[/fantasy/,tv?10765:14],[/documentary/,99]];
+  const ideas=[[/overpowered|\bop\b|strongest/,["overpowered","super power"]],[/cook|food|chef/,["cooking","chef"]],[/football|soccer/,["soccer","football (soccer)"]],[/basketball/,["basketball"]],[/sport/,["sports"]],[/revenge/,["revenge"]],[/school/,["high school"]],[/magic|wizard|witch/,["magic"]],[/heist|steal|rob/,["heist"]],[/surviv/,["survival"]],[/time travel/,["time travel"]],[/zombie/,["zombie"]],[/reborn|reincarnat|another world|isekai/,["reincarnation","isekai"]],[/danc/,["dancing"]],[/music|sing/,["music","singer"]],[/rac(e|ing)|\bcars?\b/,["car race"]]];
+  let g=genres.filter(m=>m[0].test(t)).map(m=>m[1]);
+  if(anime) g.push(16);
+  const year=(t.match(/\b(19|20)\d\d\b/)||[])[0];
+  let words=ideas.filter(m=>m[0].test(t)).flatMap(m=>m[1]);
+  if(!words.length){
+    const skip=/^(anime|series|show|shows|movie|movies|film|with|where|that|the|and|about|main|character|is|are|a|an|i|want|something)$/;
+    words=t.split(/[^a-z]+/).filter(w=>w.length>2&&!skip.test(w)&&!genres.some(m=>m[0].test(w)));
+  }
+  const found=await Promise.all(words.slice(0,4).map(async w=>(await api("/search/keyword","&query="+encodeURIComponent(w))).results.slice(0,3)));
+  const ids=[...new Set(found.flat().map(k=>k.id))];
+  if(!ids.length&&!(year&&!words.length)&&(!g.length||(words.length&&g.every(n=>n===16)))) return null;
+  let extra="&sort_by=popularity.desc";
+  if(g.length) extra+="&with_genres="+[...new Set(g)].join(",");
+  if(anime) extra+="&with_original_language=ja";
+  if(year) extra+=(tv?"&first_air_date_year=":"&primary_release_year=")+year;
+  if(ids.length) extra+="&with_keywords="+ids.join("|");
+  const next=pager("/discover/"+type,extra,y=>({...y,media_type:type}));
+  const r=await next();
+  return r.length?{r,next}:null;
+}
+function basicMood(){
+  const t=$("mood").value.trim().toLowerCase(); if(!t) return $("mood").focus();
+  const anime=/anime/.test(t), series=anime||/series|show|\btv\b/.test(t);
+  run(async()=>{
+    let res=await findByIdea(t,series?"tv":"movie",anime);
+    if(!res&&!/movie|film|series|show/.test(t)) res=await findByIdea(t,series?"movie":"tv",anime);
+    if(!res){$("out").textContent="No match yet. Try an activity such as cooking, revenge or football.";return}
+    list(res.r,where,res.next);
+    $("out").firstChild.textContent="Try one of these:";
+  });
+}
+const ideas={};
+async function askAI(t){
+  if(ideas[t]) return ideas[t];
+  const r=await fetch("/api/ai",{method:"POST",body:JSON.stringify({q:t})});
+  if(!r.ok) throw Error("AI "+r.status);
+  const list_=JSON.parse((await r.json()).candidates[0].content.parts.map(p=>p.text||"").join(""));
+  const found=await Promise.all(list_.slice(0,16).map(async i=>{
+    try{
+      const m=(await api("/search/multi","&query="+encodeURIComponent(i.title))).results.filter(x=>x.media_type===i.type);
+      return m.find(x=>(x.release_date||x.first_air_date||"").startsWith(String(i.year)))||m[0];
+    }catch(e){return null}
+  }));
+  const out=[...new Map(found.filter(Boolean).map(x=>[x.media_type+x.id,x])).values()];
+  if(!out.length) throw Error("AI found nothing");
+  return ideas[t]=out;
+}
+function mood(){
+  const t=$("mood").value.trim(); if(!t) return $("mood").focus();
+    run(async()=>{
+    let r;
+    try{r=await askAI(t)}
+    catch(e){$("out").textContent="AI search failed: "+e.message+". Send this message to get it fixed.";return}
+    list(r,where);
+    $("out").firstChild.textContent="AI suggestions for “"+t+"”:";
+  });
+}
+$("moodgo").onclick=mood;
+$("mood").onkeydown=e=>{if(e.key==="Enter")mood()};
+function browse(type,extra,heading){
+  run(async()=>{
+    const next=pager("/discover/"+type,"&sort_by=popularity.desc"+extra,y=>({...y,media_type:type}));
+    const r=await next();
+    list(r,where,next);
+    if(r.length) $("out").firstChild.textContent=heading;
+  });
+}
+$("africa").onclick=()=>browse("movie","&with_origin_country=NG|GH|ZA|KE","Popular African movies:");
+$("saved").onclick=()=>{
+  const w=saved();
+  list(w,where);
+  $("out").firstChild.textContent=w.length?"Tap a title to check availability now:":"Your watchlist is empty. Search a title and save it.";
+};
+let last=null;
+$("cc").onchange=()=>{if(last)run(last)};
+let timer, typed=0;
+function clearSug(){clearTimeout(timer);typed++;$("sug").textContent=""}
+$("q").oninput=()=>{
+  clearSug();
+  const q=$("q").value.trim(), id=typed;
+  if(q.length<2) return;
+  timer=setTimeout(async()=>{
+    try{
+      const r=(await api("/search/multi","&query="+encodeURIComponent(q))).results;
+      if(id!==typed) return;
+      r.filter(x=>x.media_type!=="person").slice(0,6).forEach(x=>{
+        const b=document.createElement("button");
+        b.innerHTML=poster(x).replace("<img",'<img class="thumb"')+title(x)+(x.media_type==="tv"?", series":", movie");
+        b.onclick=()=>{$("q").value=x.title||x.name;run(()=>{list([x],where);$("out").querySelector(".result button").click()})};
+        $("sug").append(b);
+      });
+    }catch(e){}
+  },300);
+};
+async function run(f){
+  clearSug();
+  last=f;
+  document.querySelectorAll("nav details").forEach(d=>d.open=false);
+  $("out").textContent="Searching…";
+  try{await f()}catch(e){$("out").textContent=e.message}
+}
+function search(action){
+  const q=$("q").value.trim(); if(!q) return $("q").focus();
+  if(action===where&&/\b(19|20)\d\d\b/.test(q)&&/anime|movies|series|cartoons/i.test(q)){$("mood").value=q;return mood()}
+  run(async()=>{
+    const next=pager("/search/multi","&query="+encodeURIComponent(q),y=>y);
+    const found=await next();
+    if(found[0]&&(found[0].title||found[0].name||"").toLowerCase().includes(q.toLowerCase())) remember(found[0]);
+    list(found,action,next);
+  });
+}
+$("find").onclick=()=>search(where);
+$("like").onclick=()=>search(similar);
+$("q").onkeydown=e=>{if(e.key==="Enter")search(where)};
+api("/watch/providers/regions").then(d=>{
+  $("cc").innerHTML=d.results.map(r=>`<option value="${esc(r.iso_3166_1)}">${esc(r.english_name)}</option>`).join("");
+  $("cc").value="NG";
+}).catch(e=>$("out").textContent=e.message);
+const setTheme=v=>{if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;$("theme").value=v};
+try{setTheme(localStorage.getItem("theme")||"")}catch(e){}
+$("theme").onchange=e=>{setTheme(e.target.value);try{localStorage.setItem("theme",e.target.value)}catch(x){}};
+</script></body></html>
